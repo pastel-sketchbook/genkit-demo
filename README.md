@@ -5,23 +5,28 @@ An educational demo exploring [Genkit Dart](https://genkit.dev/docs/dart/get-sta
 Each feature is built incrementally, with architecture decisions documented in `docs/rationale/` so you can follow the reasoning behind every choice.
 
 ```
-┌──────────────────────┐        ┌──────────────────────────────┐
-│   Flutter App        │        │   Dart Server                │
-│   (packages/app)     │        │   (packages/server)          │
-│                      │        │                              │
-│  ┌─ Chat ──────────┐ │  POST  │  /api/gemini-model           │
-│  │ defineRemoteModel│─┼───────▶│  shelfHandler(model)         │
-│  │ ai.generate()   │ │        │                              │
-│  └─────────────────┘ │        │  ┌─ Genkit ───────────────┐  │
-│                      │        │  │                        │  │
-│  ┌─ Trip Planner ──┐ │  POST  │  │  fetchWeather tool     │  │
-│  │ defineRemoteAction├───────▶│  │  planTrip flow ────────┤──┼──▶ Gemini API
-│  │ (planTrip)      │ │        │  │    ai.generate(         │  │
-│  └─────────────────┘ │        │  │      model: gemini,     │  │
-│                      │        │  │      toolNames: [...]   │  │
-│  BottomNavBar        │        │  │    )                    │  │
-│  [Chat | Trip]       │        │  └────────────────────────┘  │
-└──────────────────────┘        └──────────────────────────────┘
+┌──────────────────────────┐        ┌──────────────────────────────────────┐
+│   Flutter App            │        │   Dart Server                        │
+│   (packages/app)         │        │   (packages/server)                  │
+│                          │        │                                      │
+│  ┌─ Chat ──────────────┐ │  POST  │  /api/gemini-model                   │
+│  │ defineRemoteModel   │─┼───────▶│  shelfHandler(model)                 │
+│  │ ai.generate()       │ │        │                                      │
+│  └─────────────────────┘ │        │  ┌─ Genkit ───────────────────────┐  │
+│                          │        │  │                                │  │
+│  ┌─ Trip Planner ──────┐ │  POST  │  │  fetchWeather tool             │  │
+│  │ defineRemoteAction  ├─┼───────▶│  │  searchImage tool ─────────────┤──┼──▶ Wikipedia API
+│  │ (planTrip)          │ │        │  │  planTrip flow ────────────────┤──┼──▶ Gemini API
+│  └─────────────────────┘ │        │  │    ai.generate(maxTurns: 15)   │  │
+│                          │        │  │    _rewriteImageUrls()         │  │
+│  ┌─ Image widgets ─────┐ │  GET   │  └───────────────────────────────┘  │
+│  │ scotch-tape frames  │─┼───────▶│  /api/images/<id> (cached store)    │
+│  │ shadow + loading    │ │        │                                      │
+│  └─────────────────────┘ │        │  In-memory image cache               │
+│                          │        │  (fetched from Wikipedia, served      │
+│  BottomNavBar            │        │   as localhost to avoid cross-origin) │
+│  [Chat | Trip]           │        │                                      │
+└──────────────────────────┘        └──────────────────────────────────────┘
 ```
 
 ## Purpose
@@ -41,10 +46,14 @@ This is not a production application. It is a **learning-by-building** demo that
 | Model proxy endpoint | `shelfHandler(model)` + `contextProvider` | `packages/server/bin/server.dart` |
 | Trip planner flow | `ai.defineFlow()` with typed input/output | `packages/server/bin/server.dart` |
 | Weather tool calling | `ai.defineTool()` invoked by the model mid-generation | `packages/server/bin/server.dart` |
+| Image search tool | `ai.defineTool()` querying Wikipedia page-images API | `packages/server/bin/server.dart` |
+| Server-side image caching | Post-process markdown to rewrite URLs to localhost cache | `packages/server/bin/server.dart` |
+| Scrapbook image widgets | Scotch-tape strips, shadow frames, loading indicators | Both app screens |
 | Structured input schemas | `@Schema()` + `build_runner` code gen | `packages/server/lib/schemas/trip_schemas.dart` |
 | Remote flow invocation | `defineRemoteAction()` from Flutter | `packages/app/lib/trip_planner_screen.dart` |
 | Bottom navigation shell | `IndexedStack` preserving screen state | `packages/app/lib/main.dart` |
-| Markdown rendering | `flutter_markdown` for model responses | Both screens |
+| Markdown rendering | `flutter_markdown` with custom image builders | Both screens |
+| Pastel sketchbook UI | Custom theme with DM Serif Display, Nunito, warm gradients | `packages/app/lib/theme.dart` |
 
 ## Prerequisites
 
@@ -93,7 +102,7 @@ melos-rs run app    # terminal 2: Flutter app in Chrome
 
 The app has two tabs:
 - **Chat** — free-form conversation with Gemini via the remote model proxy
-- **Trip Planner** — pick a destination and trip length, and the server's `planTrip` flow calls the `fetchWeather` tool and generates a day-by-day itinerary
+- **Trip Planner** — pick a destination and trip length, and the server's `planTrip` flow calls the `fetchWeather` and `searchImage` tools, generates a day-by-day itinerary with embedded images of landmarks and local dishes, and renders it with a pastel scrapbook aesthetic (scotch-tape framed images, shadow effects, warm paper gradients)
 
 ## Genkit Developer UI
 
@@ -117,20 +126,24 @@ genkit-demo/
 ├── pubspec.yaml                          # melos-rs workspace root
 ├── packages/
 │   ├── server/                           # Dart backend
-│   │   ├── bin/server.dart               # Model proxy + planTrip flow + fetchWeather tool
+│   │   ├── bin/server.dart               # Model proxy + planTrip flow + fetchWeather/searchImage tools
+│   │   │                                 # + image cache, URL rewriter, image store/proxy endpoints
 │   │   ├── lib/schemas/
-│   │   │   ├── trip_schemas.dart         # @Schema() definitions (TripRequest, WeatherQuery, WeatherInfo)
+│   │   │   ├── trip_schemas.dart         # @Schema() definitions (TripRequest, WeatherQuery, WeatherInfo,
+│   │   │   │                             #   ImageQuery, ImageResult)
 │   │   │   └── trip_schemas.g.dart       # Generated (gitignored — run build_runner to regenerate)
 │   │   └── pubspec.yaml
 │   └── app/                              # Flutter frontend
 │       ├── lib/
-│       │   ├── main.dart                 # Chat screen + app shell with bottom navigation
-│       │   └── trip_planner_screen.dart  # Trip planner UI with defineRemoteAction
+│       │   ├── main.dart                 # Chat screen + app shell + scotch-tape image widgets
+│       │   ├── trip_planner_screen.dart  # Trip planner UI + itinerary image widgets
+│       │   └── theme.dart               # Pastel sketchbook theme (Palette, PaperBackground, fonts)
 │       └── pubspec.yaml
 └── docs/
     └── rationale/
         ├── 0001_tech_stack.md            # Why Genkit Dart, shelf, melos-rs, schemantic
-        └── 0002_genkit_flows_and_tool_calling.md  # API discoveries, gotchas, Model vs ModelRef
+        ├── 0002_genkit_flows_and_tool_calling.md  # API discoveries, gotchas, Model vs ModelRef
+        └── 0003_image_search_and_cross_origin_caching.md  # Wikipedia API, server-side caching, CanvasKit fix
 ```
 
 ## Tech Stack
@@ -164,12 +177,14 @@ Design rationale is documented as lightweight ADRs in `docs/rationale/`:
 |---|---|
 | [0001](docs/rationale/0001_tech_stack.md) | Tech stack selection — why Genkit Dart, shelf, melos-rs, schemantic |
 | [0002](docs/rationale/0002_genkit_flows_and_tool_calling.md) | Flows and tool calling — API details, Model vs ModelRef, defineRemoteAction, gotchas |
+| [0003](docs/rationale/0003_image_search_and_cross_origin_caching.md) | Image search — Wikipedia API, server-side caching, CanvasKit cross-origin fix, scrapbook UI |
 
 ## Next Steps
 
 - Add **streaming** with `ai.generateStream()` for real-time token-by-token responses
 - Add **structured output** with `outputSchema` on `ai.generate()` for typed day-by-day plans
 - Add **multi-turn chat history** to maintain conversation context
+- Parallelize image fetching in `_rewriteImageUrls()` to reduce post-processing latency
 - Add **Anthropic/OpenAI** providers via `genkit_anthropic` / `genkit_openai`
 - Add **unit tests** for flows and tools
 
