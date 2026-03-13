@@ -43,3 +43,30 @@ abstract class $WeatherInfo {
   @StringField(description: 'Human-readable weather summary.')
   String get summary;
 }
+
+/// Input for the image search tool.
+@Schema(description: 'A query to search for an image of a place or food.')
+abstract class $ImageQuery {
+  @StringField(
+    minLength: 1,
+    description:
+        'The search term — a notable place, landmark, or local dish name. '
+        'Use the most well-known English name for best results.',
+  )
+  String get query;
+}
+
+/// Output from the image search tool.
+@Schema(description: 'An image result from Wikipedia/Wikimedia Commons.')
+abstract class $ImageResult {
+  @StringField(description: 'The direct URL to the image thumbnail.')
+  String get url;
+
+  @StringField(description: 'Alt text describing the image.')
+  String get alt;
+
+  @StringField(
+    description: 'Attribution / source info (e.g. "Wikimedia Commons").',
+  )
+  String get source;
+}

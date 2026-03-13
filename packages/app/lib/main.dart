@@ -475,6 +475,8 @@ class _MessageBubble extends StatelessWidget {
               onTapLink: (_, href, _) {
                 if (href != null) launchUrl(Uri.parse(href));
               },
+              sizedImageBuilder: (config) =>
+                  _ChatImage(uri: config.uri, alt: config.alt),
               styleSheet: _markdownStyle(context, textColor),
             ),
           const SizedBox(height: 4),
@@ -588,6 +590,169 @@ class _MessageBubble extends StatelessWidget {
       // Divider
       horizontalRuleDecoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Chat image — scotch-tape scrapbook style
+// ---------------------------------------------------------------------------
+
+/// Semi-transparent pastel colors for the scotch-tape effect.
+const _tapeColors = [
+  Color(0x77B8A0D0), // lavender
+  Color(0x77D4A0B0), // rose
+  Color(0x77A0C4B0), // sage
+  Color(0x77E8C0A0), // peach
+  Color(0x77A0C0D8), // sky
+];
+
+class _ChatImage extends StatelessWidget {
+  const _ChatImage({required this.uri, this.alt});
+
+  final Uri uri;
+  final String? alt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final seed = uri.toString().hashCode;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Image with shadow frame
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow.withValues(alpha: 0.15),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                      BoxShadow(
+                        color: colors.shadow.withValues(alpha: 0.06),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 80),
+                      child: Image.network(
+                        uri.toString(),
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return Container(
+                            height: 120,
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                value: progress.expectedTotalBytes != null
+                                    ? progress.cumulativeBytesLoaded /
+                                          progress.expectedTotalBytes!
+                                    : null,
+                                color: colors.primary.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          );
+                        },
+                        errorBuilder: (_, _, _) => Container(
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 20,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Tape #1 — top center
+                Positioned(
+                  top: -5,
+                  left: 0,
+                  right: 0,
+                  child: Center(child: _ChatScotchTape(seed: seed, index: 0)),
+                ),
+                // Tape #2 — bottom right
+                Positioned(
+                  bottom: -4,
+                  right: 10,
+                  child: _ChatScotchTape(seed: seed, index: 1),
+                ),
+              ],
+            ),
+            if (alt != null && alt!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  alt!,
+                  style: GoogleFonts.nunito(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatScotchTape extends StatelessWidget {
+  const _ChatScotchTape({required this.seed, required this.index});
+
+  final int seed;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorIndex = ((seed >> (index * 4)) & 0xFF) % _tapeColors.length;
+    final rotation = (((seed >> (index * 3 + 1)) & 0xF) - 7) * 0.03;
+
+    return Transform.rotate(
+      angle: rotation,
+      child: Container(
+        width: 56,
+        height: 16,
+        decoration: BoxDecoration(
+          color: _tapeColors[colorIndex],
+          borderRadius: BorderRadius.circular(2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
       ),
     );
   }
