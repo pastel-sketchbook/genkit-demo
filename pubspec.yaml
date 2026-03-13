@@ -1,0 +1,58 @@
+name: genkit_demo_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+melos:
+  name: genkit_demo
+  packages:
+    - packages/**
+
+  scripts:
+    analyze:
+      exec: dart analyze .
+      description: Run dart analyze across all packages
+
+    format:
+      exec: dart format .
+      description: Run dart format across all packages
+
+    serve:
+      exec: dart run bin/server.dart
+      description: Start the Genkit backend server
+      packageFilters:
+        scope:
+          - genkit_demo_server
+
+    serve-ui:
+      exec: genkit start -- dart run bin/server.dart
+      description: Start the server with Genkit Developer UI
+      packageFilters:
+        scope:
+          - genkit_demo_server
+
+    app:
+      exec: flutter run
+      description: Run the Flutter app
+      packageFilters:
+        scope:
+          - genkit_demo_app
+
+    dev:server:
+      exec: dart run --enable-vm-service bin/server.dart
+      description: Start the backend server with hot reload
+      packageFilters:
+        scope:
+          - genkit_demo_server
+
+    dev:app:
+      exec: flutter run
+      description: Run the Flutter app with hot reload
+      packageFilters:
+        scope:
+          - genkit_demo_app
+
+    simulator:
+      run: ./scripts/open-simulator.sh
+      description: Boot and open the iOS Simulator

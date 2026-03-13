@@ -1,0 +1,34 @@
+# Dart/Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+pubspec_overrides.yaml
+
+# Generated code
+*.g.dart
+
+# Environment / secrets
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Melos
+.melos/
+
+# Flutter
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
