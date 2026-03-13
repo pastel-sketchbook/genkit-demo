@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:genkit/genkit.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   runApp(const GenkitDemoApp());
@@ -8,18 +13,30 @@ void main() {
 class GenkitDemoApp extends StatelessWidget {
   const GenkitDemoApp({super.key});
 
+  static ThemeData _buildTheme(Brightness brightness) {
+    final base = ThemeData(
+      colorSchemeSeed: const Color(0xFF6750A4),
+      brightness: brightness,
+      useMaterial3: true,
+    );
+    return base.copyWith(textTheme: GoogleFonts.interTextTheme(base.textTheme));
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Genkit Demo',
-      theme: ThemeData(
-        colorSchemeSeed: Colors.deepPurple,
-        useMaterial3: true,
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
       home: const ChatScreen(),
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Chat screen
+// ---------------------------------------------------------------------------
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -47,28 +64,40 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Future<void> _sendMessage() async {
-    final text = _controller.text.trim();
+  Future<void> _sendMessage([String? prefill]) async {
+    final text = (prefill ?? _controller.text).trim();
     if (text.isEmpty) return;
 
     _controller.clear();
     setState(() {
-      _messages.add(_ChatMessage(role: _Role.user, text: text));
+      _messages.add(
+        _ChatMessage(role: _Role.user, text: text, time: DateTime.now()),
+      );
       _isLoading = true;
     });
     _scrollToBottom();
 
     try {
-      final response = await _ai.generate(
-        model: _remoteModel,
-        prompt: text,
-      );
+      final response = await _ai.generate(model: _remoteModel, prompt: text);
       setState(() {
-        _messages.add(_ChatMessage(role: _Role.model, text: response.text));
+        _messages.add(
+          _ChatMessage(
+            role: _Role.model,
+            text: response.text,
+            time: DateTime.now(),
+          ),
+        );
       });
     } catch (e) {
       setState(() {
-        _messages.add(_ChatMessage(role: _Role.model, text: 'Error: $e'));
+        _messages.add(
+          _ChatMessage(
+            role: _Role.model,
+            text: 'Something went wrong. Please try again.',
+            time: DateTime.now(),
+            isError: true,
+          ),
+        );
       });
     } finally {
       setState(() => _isLoading = false);
@@ -97,48 +126,78 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Genkit Chat')),
+      appBar: AppBar(
+        centerTitle: false,
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.auto_awesome,
+                size: 18,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Genkit Chat',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                color: colors.onSurface,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (_messages.isNotEmpty)
+            IconButton(
+              tooltip: 'New chat',
+              icon: const Icon(Icons.refresh),
+              onPressed: () => setState(_messages.clear),
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[index];
-                return _MessageBubble(message: msg);
-              },
-            ),
-          ),
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.all(8),
-              child: CircularProgressIndicator(),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(
-                      hintText: 'Ask Gemini something...',
-                      border: OutlineInputBorder(),
+            child: _messages.isEmpty
+                ? _EmptyState(onSuggestionTap: _sendMessage)
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
                     ),
-                    onSubmitted: (_) => _sendMessage(),
-                    textInputAction: TextInputAction.send,
+                    itemCount: _messages.length + (_isLoading ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _messages.length) {
+                        return const _TypingIndicator();
+                      }
+                      final msg = _messages[index];
+                      final showAvatar =
+                          index == 0 || _messages[index - 1].role != msg.role;
+                      return _MessageBubble(
+                        message: msg,
+                        showAvatar: showAvatar,
+                      );
+                    },
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: _isLoading ? null : _sendMessage,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
-            ),
+          ),
+          _InputBar(
+            controller: _controller,
+            isLoading: _isLoading,
+            onSend: () => _sendMessage(),
           ),
         ],
       ),
@@ -146,41 +205,426 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-enum _Role { user, model }
+// ---------------------------------------------------------------------------
+// Empty state
+// ---------------------------------------------------------------------------
 
-class _ChatMessage {
-  const _ChatMessage({required this.role, required this.text});
-  final _Role role;
-  final String text;
-}
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onSuggestionTap});
 
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
-  final _ChatMessage message;
+  final ValueChanged<String> onSuggestionTap;
+
+  static const _suggestions = [
+    'Explain quantum computing in simple terms',
+    'Write a haiku about Dart programming',
+    'What can Genkit do?',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final isUser = message.role == _Role.user;
+    final colors = Theme.of(context).colorScheme;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(
+                Icons.auto_awesome,
+                size: 32,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'How can I help you today?',
+              style: GoogleFonts.inter(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: colors.onSurface,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Powered by Gemini via Genkit',
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 32),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: _suggestions
+                  .map(
+                    (s) => ActionChip(
+                      label: Text(s),
+                      avatar: Icon(
+                        Icons.lightbulb_outline,
+                        size: 18,
+                        color: colors.primary,
+                      ),
+                      onPressed: () => onSuggestionTap(s),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Typing indicator (animated dots)
+// ---------------------------------------------------------------------------
+
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator> {
+  int _dotCount = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      setState(() => _dotCount = (_dotCount + 1) % 4);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.75,
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 44, top: 4, bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(3, (i) {
+              final isActive = i < _dotCount || _dotCount == 0 && i == 0;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? colors.onSurfaceVariant
+                      : colors.onSurfaceVariant.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+              );
+            }),
+          ),
         ),
-        decoration: BoxDecoration(
-          color: isUser
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Message bubble with avatar
+// ---------------------------------------------------------------------------
+
+enum _Role { user, model }
+
+class _ChatMessage {
+  const _ChatMessage({
+    required this.role,
+    required this.text,
+    required this.time,
+    this.isError = false,
+  });
+
+  final _Role role;
+  final String text;
+  final DateTime time;
+  final bool isError;
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.message, required this.showAvatar});
+
+  final _ChatMessage message;
+  final bool showAvatar;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isUser = message.role == _Role.user;
+
+    final avatar = showAvatar
+        ? CircleAvatar(
+            radius: 16,
+            backgroundColor: isUser ? colors.primary : colors.tertiaryContainer,
+            child: Icon(
+              isUser ? Icons.person : Icons.auto_awesome,
+              size: 16,
+              color: isUser ? colors.onPrimary : colors.onTertiaryContainer,
+            ),
+          )
+        : const SizedBox(width: 32);
+
+    final textColor = message.isError
+        ? colors.onErrorContainer
+        : isUser
+        ? colors.onPrimaryContainer
+        : colors.onSurface;
+
+    final bubble = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.72,
+      ),
+      decoration: BoxDecoration(
+        color: message.isError
+            ? colors.errorContainer
+            : isUser
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(isUser ? 18 : 4),
+          bottomRight: Radius.circular(isUser ? 4 : 18),
         ),
-        child: SelectableText(
-          message.text,
-          style: TextStyle(
-            color: isUser
-                ? Theme.of(context).colorScheme.onPrimaryContainer
-                : Theme.of(context).colorScheme.onSurface,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isUser)
+            SelectableText(
+              message.text,
+              style: GoogleFonts.inter(
+                color: textColor,
+                fontSize: 14.5,
+                height: 1.5,
+                letterSpacing: -0.1,
+              ),
+            )
+          else
+            MarkdownBody(
+              data: message.text,
+              selectable: true,
+              onTapLink: (_, href, _) {
+                if (href != null) launchUrl(Uri.parse(href));
+              },
+              styleSheet: _markdownStyle(context, textColor),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            _formatTime(message.time),
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+              color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(top: showAvatar ? 12 : 2, bottom: 2),
+      child: Row(
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: isUser
+            ? [bubble, const SizedBox(width: 8), avatar]
+            : [avatar, const SizedBox(width: 8), bubble],
+      ),
+    );
+  }
+
+  static String _formatTime(DateTime time) {
+    final h = time.hour.toString().padLeft(2, '0');
+    final m = time.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  static MarkdownStyleSheet _markdownStyle(
+    BuildContext context,
+    Color textColor,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final bodyStyle = GoogleFonts.inter(
+      color: textColor,
+      fontSize: 14.5,
+      height: 1.5,
+      letterSpacing: -0.1,
+    );
+    final codeFont = GoogleFonts.firaCode(fontSize: 13, height: 1.5);
+
+    return MarkdownStyleSheet(
+      // Body text
+      p: bodyStyle,
+      listBullet: bodyStyle,
+
+      // Headings
+      h1: bodyStyle.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+      h2: bodyStyle.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
+      h3: bodyStyle.copyWith(fontSize: 16.5, fontWeight: FontWeight.w600),
+
+      // Bold / italic
+      strong: bodyStyle.copyWith(fontWeight: FontWeight.w600),
+      em: bodyStyle.copyWith(fontStyle: FontStyle.italic),
+
+      // Links
+      a: bodyStyle.copyWith(
+        color: colors.primary,
+        decoration: TextDecoration.underline,
+      ),
+
+      // Inline code
+      code: codeFont.copyWith(
+        color: colors.onSurfaceVariant,
+        backgroundColor: colors.surfaceContainerHigh,
+      ),
+
+      // Code blocks
+      codeblockDecoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      codeblockPadding: const EdgeInsets.all(12),
+      codeblockAlign: WrapAlignment.start,
+
+      // Block quote
+      blockquoteDecoration: BoxDecoration(
+        border: Border(left: BorderSide(color: colors.primary, width: 3)),
+      ),
+      blockquotePadding: const EdgeInsets.only(left: 12),
+
+      // Table
+      tableBorder: TableBorder.all(
+        color: colors.outlineVariant,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      tableCellsPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+
+      // Divider
+      horizontalRuleDecoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Input bar
+// ---------------------------------------------------------------------------
+
+class _InputBar extends StatelessWidget {
+  const _InputBar({
+    required this.controller,
+    required this.isLoading,
+    required this.onSend,
+  });
+
+  final TextEditingController controller;
+  final bool isLoading;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => onSend(),
+                  decoration: InputDecoration(
+                    hintText: 'Message Gemini...',
+                    filled: true,
+                    fillColor: colors.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                child: IconButton.filled(
+                  onPressed: isLoading ? null : onSend,
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    disabledBackgroundColor: colors.onSurface.withValues(
+                      alpha: 0.12,
+                    ),
+                  ),
+                  icon: Icon(
+                    Icons.arrow_upward,
+                    color: isLoading
+                        ? colors.onSurface.withValues(alpha: 0.38)
+                        : colors.onPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
