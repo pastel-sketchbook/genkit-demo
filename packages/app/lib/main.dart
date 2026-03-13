@@ -6,6 +6,7 @@ import 'package:genkit/genkit.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'syntax_highlight.dart';
 import 'theme.dart';
 import 'trip_planner_screen.dart';
 
@@ -476,6 +477,7 @@ class _MessageBubble extends StatelessWidget {
                 if (href != null) launchUrl(Uri.parse(href));
               },
               imageBuilder: (uri, title, alt) => _ChatImage(uri: uri, alt: alt),
+              builders: {'pre': SyntaxHighlightBuilder()},
               styleSheet: _markdownStyle(context, textColor),
             ),
           const SizedBox(height: 4),
@@ -565,13 +567,9 @@ class _MessageBubble extends StatelessWidget {
         backgroundColor: colors.surfaceContainerHigh,
       ),
 
-      // Code blocks
-      codeblockDecoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      codeblockPadding: const EdgeInsets.all(12),
-      codeblockAlign: WrapAlignment.start,
+      // Code blocks — decoration handled by SyntaxHighlightBuilder
+      codeblockDecoration: const BoxDecoration(),
+      codeblockPadding: EdgeInsets.zero,
 
       // Block quote
       blockquoteDecoration: BoxDecoration(

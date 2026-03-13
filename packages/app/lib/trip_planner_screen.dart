@@ -4,6 +4,8 @@ import 'package:genkit/client.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'syntax_highlight.dart';
+
 /// Trip Planner screen — calls the backend `planTrip` flow via
 /// [defineRemoteAction], demonstrating type-safe flows, tool calling,
 /// and structured input.
@@ -382,6 +384,7 @@ class _ItineraryResult extends StatelessWidget {
             },
             imageBuilder: (uri, title, alt) =>
                 _ItineraryImage(uri: uri, alt: alt),
+            builders: {'pre': SyntaxHighlightBuilder()},
             styleSheet: MarkdownStyleSheet(
               p: bodyStyle,
               listBullet: bodyStyle,
@@ -413,11 +416,8 @@ class _ItineraryResult extends StatelessWidget {
                 color: colors.onSurfaceVariant,
                 backgroundColor: colors.surfaceContainerHigh,
               ),
-              codeblockDecoration: BoxDecoration(
-                color: colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              codeblockPadding: const EdgeInsets.all(12),
+              codeblockDecoration: const BoxDecoration(),
+              codeblockPadding: EdgeInsets.zero,
               blockquoteDecoration: BoxDecoration(
                 border: Border(
                   left: BorderSide(color: colors.primary, width: 3),

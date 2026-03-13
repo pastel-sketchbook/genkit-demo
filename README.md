@@ -29,6 +29,12 @@ Each feature is built incrementally, with architecture decisions documented in `
 └──────────────────────────┘        └──────────────────────────────────────┘
 ```
 
+## Screenshots
+
+| Chat | Trip Planner |
+|------|-------------|
+| ![Chat screen](screenshots/genkit-demo-chat.png) | ![Trip Planner screen](screenshots/genkit-demo-trip.png) |
+
 ## Purpose
 
 This is not a production application. It is a **learning-by-building** demo that explores Genkit Dart's capabilities one feature at a time. The goals are:
@@ -52,7 +58,8 @@ This is not a production application. It is a **learning-by-building** demo that
 | Structured input schemas | `@Schema()` + `build_runner` code gen | `packages/server/lib/schemas/trip_schemas.dart` |
 | Remote flow invocation | `defineRemoteAction()` from Flutter | `packages/app/lib/trip_planner_screen.dart` |
 | Bottom navigation shell | `IndexedStack` preserving screen state | `packages/app/lib/main.dart` |
-| Markdown rendering | `flutter_markdown` with custom image builders | Both screens |
+| Markdown rendering | `flutter_markdown_plus` with custom image builders | Both screens |
+| Syntax highlighting | `highlight` + `flutter_highlight` themes in custom `MarkdownElementBuilder` | `packages/app/lib/syntax_highlight.dart` |
 | Pastel sketchbook UI | Custom theme with DM Serif Display, Nunito, warm gradients | `packages/app/lib/theme.dart` |
 
 ## Prerequisites
@@ -137,7 +144,8 @@ genkit-demo/
 │       ├── lib/
 │       │   ├── main.dart                 # Chat screen + app shell + scotch-tape image widgets
 │       │   ├── trip_planner_screen.dart  # Trip planner UI + itinerary image widgets
-│       │   └── theme.dart               # Pastel sketchbook theme (Palette, PaperBackground, fonts)
+│       │   ├── theme.dart               # Pastel sketchbook theme (Palette, PaperBackground, fonts)
+│       │   └── syntax_highlight.dart    # Syntax highlighting builder for fenced code blocks
 │       └── pubspec.yaml
 └── docs/
     └── rationale/
