@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:genkit/genkit.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -475,8 +475,7 @@ class _MessageBubble extends StatelessWidget {
               onTapLink: (_, href, _) {
                 if (href != null) launchUrl(Uri.parse(href));
               },
-              sizedImageBuilder: (config) =>
-                  _ChatImage(uri: config.uri, alt: config.alt),
+              imageBuilder: (uri, title, alt) => _ChatImage(uri: uri, alt: alt),
               styleSheet: _markdownStyle(context, textColor),
             ),
           const SizedBox(height: 4),
