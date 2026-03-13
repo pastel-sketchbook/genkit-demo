@@ -85,7 +85,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
               'Trip Planner',
               style: GoogleFonts.dmSerifDisplay(
                 fontWeight: FontWeight.w400,
-                fontSize: 20,
+                fontSize: 22,
                 color: colors.onSurface,
               ),
             ),
@@ -167,7 +167,7 @@ class _PlannerForm extends StatelessWidget {
               Text(
                 'Plan your next adventure',
                 style: GoogleFonts.dmSerifDisplay(
-                  fontSize: 26,
+                  fontSize: 28,
                   fontWeight: FontWeight.w400,
                   color: colors.onSurface,
                 ),
@@ -176,7 +176,7 @@ class _PlannerForm extends StatelessWidget {
               Text(
                 'Powered by Genkit flows + tool calling',
                 style: GoogleFonts.nunito(
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: FontWeight.w400,
                   color: colors.onSurfaceVariant,
                 ),
@@ -244,7 +244,7 @@ class _PlannerForm extends StatelessWidget {
                   Text(
                     'Duration:',
                     style: GoogleFonts.nunito(
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: FontWeight.w500,
                       color: colors.onSurface,
                     ),
@@ -309,7 +309,7 @@ class _PlannerForm extends StatelessWidget {
                           error!,
                           style: GoogleFonts.nunito(
                             color: colors.onErrorContainer,
-                            fontSize: 13,
+                            fontSize: 15,
                           ),
                         ),
                       ),
@@ -365,11 +365,11 @@ class _ItineraryResult extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final bodyStyle = GoogleFonts.nunito(
       color: colors.onSurface,
-      fontSize: 14.5,
+      fontSize: 16.5,
       height: 1.5,
       letterSpacing: -0.1,
     );
-    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 13, height: 1.5);
+    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 15, height: 1.5);
 
     return Column(
       children: [
@@ -385,19 +385,19 @@ class _ItineraryResult extends StatelessWidget {
               listBullet: bodyStyle,
               h1: GoogleFonts.dmSerifDisplay(
                 color: colors.onSurface,
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
               ),
               h2: GoogleFonts.dmSerifDisplay(
                 color: colors.onSurface,
-                fontSize: 19,
+                fontSize: 21,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
               ),
               h3: GoogleFonts.dmSerifDisplay(
                 color: colors.onSurface,
-                fontSize: 16.5,
+                fontSize: 18.5,
                 fontWeight: FontWeight.w400,
                 height: 1.3,
               ),

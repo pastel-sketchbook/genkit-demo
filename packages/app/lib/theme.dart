@@ -187,7 +187,7 @@ ThemeData buildSketchbookTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       titleTextStyle: GoogleFonts.dmSerifDisplay(
         fontWeight: FontWeight.w400,
-        fontSize: 20,
+        fontSize: 22,
         color: colorScheme.onSurface,
       ),
     ),
@@ -198,8 +198,9 @@ ThemeData buildSketchbookTheme(Brightness brightness) {
       indicatorColor: colorScheme.primaryContainer,
       labelTextStyle: WidgetStatePropertyAll(
         GoogleFonts.nunito(
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
+          height: 1.2,
           color: colorScheme.onSurface,
         ),
       ),
@@ -210,10 +211,13 @@ ThemeData buildSketchbookTheme(Brightness brightness) {
       backgroundColor: colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
       selectedColor: colorScheme.primaryContainer,
       labelStyle: GoogleFonts.nunito(
-        fontSize: 13,
+        fontSize: 15,
         fontWeight: FontWeight.w500,
+        height: 1.2,
         color: colorScheme.onSurface,
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       side: BorderSide(color: colorScheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
@@ -243,7 +247,7 @@ ThemeData buildSketchbookTheme(Brightness brightness) {
         backgroundColor: colorScheme.primary,
         foregroundColor: colorScheme.onPrimary,
         textStyle: GoogleFonts.nunito(
-          fontSize: 15,
+          fontSize: 17,
           fontWeight: FontWeight.w700,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -256,7 +260,7 @@ ThemeData buildSketchbookTheme(Brightness brightness) {
         foregroundColor: colorScheme.primary,
         side: BorderSide(color: colorScheme.outlineVariant),
         textStyle: GoogleFonts.nunito(
-          fontSize: 15,
+          fontSize: 17,
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

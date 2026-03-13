@@ -186,7 +186,7 @@ class _ChatScreenState extends State<ChatScreen> {
               'Genkit Chat',
               style: GoogleFonts.dmSerifDisplay(
                 fontWeight: FontWeight.w400,
-                fontSize: 20,
+                fontSize: 22,
                 color: colors.onSurface,
               ),
             ),
@@ -281,7 +281,7 @@ class _EmptyState extends StatelessWidget {
             Text(
               'How can I help you today?',
               style: GoogleFonts.dmSerifDisplay(
-                fontSize: 26,
+                fontSize: 28,
                 fontWeight: FontWeight.w400,
                 color: colors.onSurface,
               ),
@@ -290,7 +290,7 @@ class _EmptyState extends StatelessWidget {
             Text(
               'Powered by Gemini via Genkit',
               style: GoogleFonts.nunito(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w400,
                 color: colors.onSurfaceVariant,
               ),
@@ -463,7 +463,7 @@ class _MessageBubble extends StatelessWidget {
               message.text,
               style: GoogleFonts.nunito(
                 color: textColor,
-                fontSize: 14.5,
+                fontSize: 16.5,
                 height: 1.5,
                 letterSpacing: -0.1,
               ),
@@ -481,7 +481,7 @@ class _MessageBubble extends StatelessWidget {
           Text(
             _formatTime(message.time),
             style: GoogleFonts.nunito(
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w400,
               color: colors.onSurfaceVariant.withValues(alpha: 0.6),
             ),
@@ -517,11 +517,11 @@ class _MessageBubble extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final bodyStyle = GoogleFonts.nunito(
       color: textColor,
-      fontSize: 14.5,
+      fontSize: 16.5,
       height: 1.5,
       letterSpacing: -0.1,
     );
-    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 13, height: 1.5);
+    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 15, height: 1.5);
 
     return MarkdownStyleSheet(
       // Body text
@@ -531,19 +531,19 @@ class _MessageBubble extends StatelessWidget {
       // Headings — DM Serif Display
       h1: GoogleFonts.dmSerifDisplay(
         color: textColor,
-        fontSize: 22,
+        fontSize: 24,
         fontWeight: FontWeight.w400,
         height: 1.3,
       ),
       h2: GoogleFonts.dmSerifDisplay(
         color: textColor,
-        fontSize: 19,
+        fontSize: 21,
         fontWeight: FontWeight.w400,
         height: 1.3,
       ),
       h3: GoogleFonts.dmSerifDisplay(
         color: textColor,
-        fontSize: 16.5,
+        fontSize: 18.5,
         fontWeight: FontWeight.w400,
         height: 1.3,
       ),
