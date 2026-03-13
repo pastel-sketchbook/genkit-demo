@@ -6,6 +6,7 @@ import 'package:genkit/genkit.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'theme.dart';
 import 'trip_planner_screen.dart';
 
 void main() {
@@ -15,22 +16,13 @@ void main() {
 class GenkitDemoApp extends StatelessWidget {
   const GenkitDemoApp({super.key});
 
-  static ThemeData _buildTheme(Brightness brightness) {
-    final base = ThemeData(
-      colorSchemeSeed: const Color(0xFF6750A4),
-      brightness: brightness,
-      useMaterial3: true,
-    );
-    return base.copyWith(textTheme: GoogleFonts.interTextTheme(base.textTheme));
-  }
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Genkit Demo',
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      theme: buildSketchbookTheme(Brightness.light),
+      darkTheme: buildSketchbookTheme(Brightness.dark),
       home: const _AppShell(),
     );
   }
@@ -52,26 +44,26 @@ class _AppShellState extends State<_AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: const [ChatScreen(), TripPlannerScreen()],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.chat_outlined),
-            selectedIcon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.flight_takeoff_outlined),
-            selectedIcon: Icon(Icons.flight_takeoff),
-            label: 'Trip Planner',
-          ),
-        ],
+    return PaperBackground(
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: const [ChatScreen(), TripPlannerScreen()],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (i) => setState(() => _currentIndex = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.chat_bubble_outline),
+              label: 'Chat',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.flight_takeoff_outlined),
+              label: 'Trip Planner',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -184,7 +176,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                Icons.auto_awesome,
+                Icons.auto_awesome_outlined,
                 size: 18,
                 color: colors.onPrimaryContainer,
               ),
@@ -192,11 +184,10 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(width: 10),
             Text(
               'Genkit Chat',
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
+              style: GoogleFonts.dmSerifDisplay(
+                fontWeight: FontWeight.w400,
+                fontSize: 20,
                 color: colors.onSurface,
-                letterSpacing: -0.3,
               ),
             ),
           ],
@@ -281,7 +272,7 @@ class _EmptyState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(
-                Icons.auto_awesome,
+                Icons.auto_awesome_outlined,
                 size: 32,
                 color: colors.onPrimaryContainer,
               ),
@@ -289,17 +280,16 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'How can I help you today?',
-              style: GoogleFonts.inter(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
+              style: GoogleFonts.dmSerifDisplay(
+                fontSize: 26,
+                fontWeight: FontWeight.w400,
                 color: colors.onSurface,
-                letterSpacing: -0.5,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Powered by Gemini via Genkit',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.nunito(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
                 color: colors.onSurfaceVariant,
@@ -434,7 +424,7 @@ class _MessageBubble extends StatelessWidget {
             radius: 16,
             backgroundColor: isUser ? colors.primary : colors.tertiaryContainer,
             child: Icon(
-              isUser ? Icons.person : Icons.auto_awesome,
+              isUser ? Icons.person_outline : Icons.auto_awesome_outlined,
               size: 16,
               color: isUser ? colors.onPrimary : colors.onTertiaryContainer,
             ),
@@ -471,7 +461,7 @@ class _MessageBubble extends StatelessWidget {
           if (isUser)
             SelectableText(
               message.text,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.nunito(
                 color: textColor,
                 fontSize: 14.5,
                 height: 1.5,
@@ -490,7 +480,7 @@ class _MessageBubble extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             _formatTime(message.time),
-            style: GoogleFonts.inter(
+            style: GoogleFonts.nunito(
               fontSize: 11,
               fontWeight: FontWeight.w400,
               color: colors.onSurfaceVariant.withValues(alpha: 0.6),
@@ -525,23 +515,38 @@ class _MessageBubble extends StatelessWidget {
     Color textColor,
   ) {
     final colors = Theme.of(context).colorScheme;
-    final bodyStyle = GoogleFonts.inter(
+    final bodyStyle = GoogleFonts.nunito(
       color: textColor,
       fontSize: 14.5,
       height: 1.5,
       letterSpacing: -0.1,
     );
-    final codeFont = GoogleFonts.firaCode(fontSize: 13, height: 1.5);
+    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 13, height: 1.5);
 
     return MarkdownStyleSheet(
       // Body text
       p: bodyStyle,
       listBullet: bodyStyle,
 
-      // Headings
-      h1: bodyStyle.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
-      h2: bodyStyle.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
-      h3: bodyStyle.copyWith(fontSize: 16.5, fontWeight: FontWeight.w600),
+      // Headings — DM Serif Display
+      h1: GoogleFonts.dmSerifDisplay(
+        color: textColor,
+        fontSize: 22,
+        fontWeight: FontWeight.w400,
+        height: 1.3,
+      ),
+      h2: GoogleFonts.dmSerifDisplay(
+        color: textColor,
+        fontSize: 19,
+        fontWeight: FontWeight.w400,
+        height: 1.3,
+      ),
+      h3: GoogleFonts.dmSerifDisplay(
+        color: textColor,
+        fontSize: 16.5,
+        fontWeight: FontWeight.w400,
+        height: 1.3,
+      ),
 
       // Bold / italic
       strong: bodyStyle.copyWith(fontWeight: FontWeight.w600),
@@ -609,10 +614,10 @@ class _InputBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.surface.withValues(alpha: 0.85),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.08),
+            color: colors.shadow.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, -2),
           ),
@@ -634,8 +639,8 @@ class _InputBar extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'Message Gemini...',
                     filled: true,
-                    fillColor: colors.surfaceContainerHighest.withValues(
-                      alpha: 0.5,
+                    fillColor: colors.surfaceContainerLowest.withValues(
+                      alpha: 0.7,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -643,7 +648,21 @@ class _InputBar extends StatelessWidget {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
+                      borderSide: BorderSide(
+                        color: colors.outlineVariant,
+                        width: 1,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide(
+                        color: colors.outlineVariant,
+                        width: 1,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide(color: colors.primary, width: 1.5),
                     ),
                   ),
                 ),

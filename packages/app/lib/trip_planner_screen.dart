@@ -75,7 +75,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                Icons.flight_takeoff,
+                Icons.flight_takeoff_outlined,
                 size: 18,
                 color: colors.onTertiaryContainer,
               ),
@@ -83,11 +83,10 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
             const SizedBox(width: 10),
             Text(
               'Trip Planner',
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
+              style: GoogleFonts.dmSerifDisplay(
+                fontWeight: FontWeight.w400,
+                fontSize: 20,
                 color: colors.onSurface,
-                letterSpacing: -0.3,
               ),
             ),
           ],
@@ -132,10 +131,10 @@ class _PlannerForm extends StatelessWidget {
   final VoidCallback onSubmit;
 
   static const _quickPicks = [
-    ('Tokyo', Icons.temple_buddhist),
-    ('Paris', Icons.museum),
-    ('New York', Icons.location_city),
-    ('Bali', Icons.beach_access),
+    ('Tokyo', Icons.temple_buddhist_outlined),
+    ('Paris', Icons.museum_outlined),
+    ('New York', Icons.location_city_outlined),
+    ('Bali', Icons.beach_access_outlined),
   ];
 
   @override
@@ -159,7 +158,7 @@ class _PlannerForm extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Icon(
-                  Icons.flight_takeoff,
+                  Icons.flight_takeoff_outlined,
                   size: 32,
                   color: colors.onTertiaryContainer,
                 ),
@@ -167,17 +166,16 @@ class _PlannerForm extends StatelessWidget {
               const SizedBox(height: 20),
               Text(
                 'Plan your next adventure',
-                style: GoogleFonts.inter(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+                style: GoogleFonts.dmSerifDisplay(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w400,
                   color: colors.onSurface,
-                  letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Powered by Genkit flows + tool calling',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.nunito(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
                   color: colors.onSurfaceVariant,
@@ -193,14 +191,28 @@ class _PlannerForm extends StatelessWidget {
                 decoration: InputDecoration(
                   labelText: 'Destination',
                   hintText: 'Where do you want to go?',
-                  prefixIcon: const Icon(Icons.place),
+                  prefixIcon: const Icon(Icons.place_outlined),
                   filled: true,
-                  fillColor: colors.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
+                  fillColor: colors.surfaceContainerLowest.withValues(
+                    alpha: 0.7,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(
+                      color: colors.outlineVariant,
+                      width: 1,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(
+                      color: colors.outlineVariant,
+                      width: 1,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: colors.primary, width: 1.5),
                   ),
                 ),
               ),
@@ -231,7 +243,7 @@ class _PlannerForm extends StatelessWidget {
                 children: [
                   Text(
                     'Duration:',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.nunito(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: colors.onSurface,
@@ -274,7 +286,7 @@ class _PlannerForm extends StatelessWidget {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.auto_awesome),
+                      : const Icon(Icons.auto_awesome_outlined),
                   label: Text(isLoading ? 'Planning...' : 'Plan my trip'),
                 ),
               ),
@@ -295,7 +307,7 @@ class _PlannerForm extends StatelessWidget {
                       Expanded(
                         child: Text(
                           error!,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.nunito(
                             color: colors.onErrorContainer,
                             fontSize: 13,
                           ),
@@ -351,13 +363,13 @@ class _ItineraryResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final bodyStyle = GoogleFonts.inter(
+    final bodyStyle = GoogleFonts.nunito(
       color: colors.onSurface,
       fontSize: 14.5,
       height: 1.5,
       letterSpacing: -0.1,
     );
-    final codeFont = GoogleFonts.firaCode(fontSize: 13, height: 1.5);
+    final codeFont = GoogleFonts.jetBrainsMono(fontSize: 13, height: 1.5);
 
     return Column(
       children: [
@@ -371,11 +383,23 @@ class _ItineraryResult extends StatelessWidget {
             styleSheet: MarkdownStyleSheet(
               p: bodyStyle,
               listBullet: bodyStyle,
-              h1: bodyStyle.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
-              h2: bodyStyle.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
-              h3: bodyStyle.copyWith(
+              h1: GoogleFonts.dmSerifDisplay(
+                color: colors.onSurface,
+                fontSize: 22,
+                fontWeight: FontWeight.w400,
+                height: 1.3,
+              ),
+              h2: GoogleFonts.dmSerifDisplay(
+                color: colors.onSurface,
+                fontSize: 19,
+                fontWeight: FontWeight.w400,
+                height: 1.3,
+              ),
+              h3: GoogleFonts.dmSerifDisplay(
+                color: colors.onSurface,
                 fontSize: 16.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
+                height: 1.3,
               ),
               strong: bodyStyle.copyWith(fontWeight: FontWeight.w600),
               em: bodyStyle.copyWith(fontStyle: FontStyle.italic),
