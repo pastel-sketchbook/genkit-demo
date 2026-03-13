@@ -26,7 +26,7 @@ melos:
           - genkit_demo_server
 
     serve-ui:
-      exec: genkit start -- dart run bin/server.dart
+      exec: genkit start --non-interactive -- dart run bin/server.dart
       description: Start the server with Genkit Developer UI
       packageFilters:
         scope:

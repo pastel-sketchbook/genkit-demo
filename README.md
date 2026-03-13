@@ -19,12 +19,12 @@ Each feature is built incrementally, with architecture decisions documented in `
 │  │ (planTrip)          │ │        │  │  planTrip flow ────────────────┤──┼──▶ Gemini API
 │  └─────────────────────┘ │        │  │    ai.generate(maxTurns: 15)   │  │
 │                          │        │  │    _rewriteImageUrls()         │  │
-│  ┌─ Image widgets ─────┐ │  GET   │  └───────────────────────────────┘  │
-│  │ scotch-tape frames  │─┼───────▶│  /api/images/<id> (cached store)    │
+│  ┌─ Image widgets ─────┐ │  GET   │  └────────────────────────────────┘  │
+│  │ scotch-tape frames  │─┼───────▶│  /api/images/<id> (cached store)     │
 │  │ shadow + loading    │ │        │                                      │
 │  └─────────────────────┘ │        │  In-memory image cache               │
-│                          │        │  (fetched from Wikipedia, served      │
-│  BottomNavBar            │        │   as localhost to avoid cross-origin) │
+│                          │        │  (fetched from Wikipedia, served     │
+│  BottomNavBar            │        │  as localhost to avoid cross-origin) │
 │  [Chat | Trip]           │        │                                      │
 └──────────────────────────┘        └──────────────────────────────────────┘
 ```
@@ -67,6 +67,7 @@ This is not a production application. It is a **learning-by-building** demo that
 - **Dart SDK** >= 3.10
 - **Flutter** >= 3.41
 - **Gemini API key** — get one free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+- **Genkit CLI** — `npm install -g genkit-cli` (required for Developer UI)
 - **melos-rs** (optional) — `cargo install melos-rs` for workspace commands
 
 ## Quick Start
@@ -113,6 +114,8 @@ The app has two tabs:
 
 ## Genkit Developer UI
 
+![Genkit Developer UI](screenshots/genkit-ui.png)
+
 For interactive prompt testing and trace inspection:
 
 ```bash
@@ -123,7 +126,7 @@ melos-rs run serve-ui
 Install the Genkit CLI if you don't have it:
 
 ```bash
-curl -sL cli.genkit.dev | bash
+npm install -g genkit-cli
 ```
 
 ## Project Structure

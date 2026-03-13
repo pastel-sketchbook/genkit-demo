@@ -32,3 +32,4 @@ Thumbs.db
 .flutter-plugins
 .flutter-plugins-dependencies
 .metadata
+/packages/server/.genkit
