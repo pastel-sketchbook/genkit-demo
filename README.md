@@ -1,34 +1,55 @@
 # Genkit Dart Demo
 
-A full-stack AI chat app built with [Genkit Dart](https://genkit.dev/docs/dart/get-started/) — Google's open-source AI framework for Dart and Flutter.
+An educational demo exploring [Genkit Dart](https://genkit.dev/docs/dart/get-started/) — Google's open-source AI framework for Dart and Flutter. This repo is a hands-on learning resource for understanding how Genkit works: model-agnostic AI calls, type-safe flows, tool calling, structured input, remote models, and the Developer UI.
+
+Each feature is built incrementally, with architecture decisions documented in `docs/rationale/` so you can follow the reasoning behind every choice.
 
 ```
-┌──────────────────────┐        ┌───────────────────────┐
-│   Flutter App        │  POST  │   Dart Server         │
-│   (packages/app)     │───────▶│   (packages/server)   │
-│                      │        │                       │
-│  defineRemoteModel() │  :8080 │  shelfHandler(model)  │
-│  ai.generate()       │◀───────│  contextProvider auth │
-└──────────────────────┘        └───────┬───────────────┘
-                                        │
-                                        ▼
-                                 ┌───────────────┐
-                                 │  Gemini API   │
-                                 │  (Google AI)  │
-                                 └───────────────┘
+┌──────────────────────┐        ┌──────────────────────────────┐
+│   Flutter App        │        │   Dart Server                │
+│   (packages/app)     │        │   (packages/server)          │
+│                      │        │                              │
+│  ┌─ Chat ──────────┐ │  POST  │  /api/gemini-model           │
+│  │ defineRemoteModel│─┼───────▶│  shelfHandler(model)         │
+│  │ ai.generate()   │ │        │                              │
+│  └─────────────────┘ │        │  ┌─ Genkit ───────────────┐  │
+│                      │        │  │                        │  │
+│  ┌─ Trip Planner ──┐ │  POST  │  │  fetchWeather tool     │  │
+│  │ defineRemoteAction├───────▶│  │  planTrip flow ────────┤──┼──▶ Gemini API
+│  │ (planTrip)      │ │        │  │    ai.generate(         │  │
+│  └─────────────────┘ │        │  │      model: gemini,     │  │
+│                      │        │  │      toolNames: [...]   │  │
+│  BottomNavBar        │        │  │    )                    │  │
+│  [Chat | Trip]       │        │  └────────────────────────┘  │
+└──────────────────────┘        └──────────────────────────────┘
 ```
+
+## Purpose
+
+This is not a production application. It is a **learning-by-building** demo that explores Genkit Dart's capabilities one feature at a time. The goals are:
+
+1. **Understand Genkit's API surface** — `Genkit`, `Model`, `ModelRef`, flows, tools, remote models, remote actions, and how they fit together
+2. **See both integration patterns** — remote model proxy (chat) vs. remote action (trip planner flow)
+3. **Learn the type system** — schemantic `@Schema()` code generation, `SchemanticType`, and end-to-end type safety
+4. **Document non-obvious details** — the `docs/rationale/` ADRs record API gotchas, import paths, and design trade-offs discovered by reading Genkit's source code
 
 ## What This Demonstrates
 
-- **Remote model proxy** — backend holds API keys, Flutter app uses `defineRemoteModel()` to call Gemini through the server
-- **genkit_shelf** — expose a Genkit model as an HTTP endpoint with one `shelfHandler()` call
-- **Genkit client SDK** — Flutter app uses `ai.generate()` against the remote model as if it were local
-- **melos-rs monorepo** — two packages managed in a single workspace
+| Feature | Genkit concept | Where |
+|---|---|---|
+| Chat with Gemini | `defineRemoteModel()` + `ai.generate()` | `packages/app/lib/main.dart` |
+| Model proxy endpoint | `shelfHandler(model)` + `contextProvider` | `packages/server/bin/server.dart` |
+| Trip planner flow | `ai.defineFlow()` with typed input/output | `packages/server/bin/server.dart` |
+| Weather tool calling | `ai.defineTool()` invoked by the model mid-generation | `packages/server/bin/server.dart` |
+| Structured input schemas | `@Schema()` + `build_runner` code gen | `packages/server/lib/schemas/trip_schemas.dart` |
+| Remote flow invocation | `defineRemoteAction()` from Flutter | `packages/app/lib/trip_planner_screen.dart` |
+| Bottom navigation shell | `IndexedStack` preserving screen state | `packages/app/lib/main.dart` |
+| Markdown rendering | `flutter_markdown` for model responses | Both screens |
 
 ## Prerequisites
 
-- **Dart SDK** ≥ 3.10
-- **Flutter** ≥ 3.41
+- **Dart SDK** >= 3.10
+- **Flutter** >= 3.41
 - **Gemini API key** — get one free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
 - **melos-rs** (optional) — `cargo install melos-rs` for workspace commands
 
@@ -47,7 +68,17 @@ melos-rs bs          # or: cd packages/server && dart pub get && cd ../app && fl
 export GEMINI_API_KEY=<your-key>
 ```
 
-### 3. Run everything
+The `genkit_google_genai` plugin checks both `GEMINI_API_KEY` and `GOOGLE_API_KEY` automatically — either works.
+
+### 3. Generate schema code (after cloning or modifying @Schema classes)
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
+
+This generates `trip_schemas.g.dart` from the `@Schema()` annotations.
+
+### 4. Run everything
 
 ```bash
 melos-rs run dev    # starts server + Flutter app together
@@ -57,10 +88,12 @@ Or run them separately in two terminals:
 
 ```bash
 melos-rs run serve  # terminal 1: backend at http://localhost:8080
-melos-rs run app    # terminal 2: Flutter app
+melos-rs run app    # terminal 2: Flutter app in Chrome
 ```
 
-Type a message and hit send — the app calls the server, which proxies to Gemini and returns the response.
+The app has two tabs:
+- **Chat** — free-form conversation with Gemini via the remote model proxy
+- **Trip Planner** — pick a destination and trip length, and the server's `planTrip` flow calls the `fetchWeather` tool and generates a day-by-day itinerary
 
 ## Genkit Developer UI
 
@@ -81,17 +114,23 @@ curl -sL cli.genkit.dev | bash
 
 ```
 genkit-demo/
-├── pubspec.yaml              # melos-rs workspace root
+├── pubspec.yaml                          # melos-rs workspace root
 ├── packages/
-│   ├── server/               # Dart backend
-│   │   ├── bin/server.dart   # Gemini model proxy (shelf + genkit_shelf)
+│   ├── server/                           # Dart backend
+│   │   ├── bin/server.dart               # Model proxy + planTrip flow + fetchWeather tool
+│   │   ├── lib/schemas/
+│   │   │   ├── trip_schemas.dart         # @Schema() definitions (TripRequest, WeatherQuery, WeatherInfo)
+│   │   │   └── trip_schemas.g.dart       # Generated (gitignored — run build_runner to regenerate)
 │   │   └── pubspec.yaml
-│   └── app/                  # Flutter frontend
-│       ├── lib/main.dart     # Chat UI with defineRemoteModel
+│   └── app/                              # Flutter frontend
+│       ├── lib/
+│       │   ├── main.dart                 # Chat screen + app shell with bottom navigation
+│       │   └── trip_planner_screen.dart  # Trip planner UI with defineRemoteAction
 │       └── pubspec.yaml
 └── docs/
     └── rationale/
-        └── 0001_tech_stack.md
+        ├── 0001_tech_stack.md            # Why Genkit Dart, shelf, melos-rs, schemantic
+        └── 0002_genkit_flows_and_tool_calling.md  # API discoveries, gotchas, Model vs ModelRef
 ```
 
 ## Tech Stack
@@ -101,8 +140,8 @@ genkit-demo/
 | AI framework | `genkit` | Core SDK — flows, tools, remote models, client SDK |
 | Model plugin | `genkit_google_genai` | Google AI (Gemini) provider |
 | Server | `genkit_shelf` + `shelf_router` | Expose models/flows as HTTP endpoints |
-| Frontend | Flutter + `genkit` client | Chat UI with `defineRemoteModel()` |
 | Schemas | `schemantic` | Type-safe data classes with `@Schema()` + code gen |
+| Frontend | Flutter + `genkit` client | Chat UI + Trip Planner with remote model/action |
 | Workspace | `melos-rs` | Monorepo management |
 
 ## Workspace Commands
@@ -117,13 +156,22 @@ genkit-demo/
 | `melos-rs run analyze` | Run `dart analyze` across all packages |
 | `melos-rs run format` | Run `dart format` across all packages |
 
+## Architecture Decisions
+
+Design rationale is documented as lightweight ADRs in `docs/rationale/`:
+
+| ADR | Topic |
+|---|---|
+| [0001](docs/rationale/0001_tech_stack.md) | Tech stack selection — why Genkit Dart, shelf, melos-rs, schemantic |
+| [0002](docs/rationale/0002_genkit_flows_and_tool_calling.md) | Flows and tool calling — API details, Model vs ModelRef, defineRemoteAction, gotchas |
+
 ## Next Steps
 
-- Add type-safe **flows** with `ai.defineFlow()` and `schemantic` schemas
-- Add **tool calling** with `ai.defineTool()` for model-callable functions
-- Add **streaming** with `ai.generateStream()` for real-time responses
+- Add **streaming** with `ai.generateStream()` for real-time token-by-token responses
+- Add **structured output** with `outputSchema` on `ai.generate()` for typed day-by-day plans
+- Add **multi-turn chat history** to maintain conversation context
 - Add **Anthropic/OpenAI** providers via `genkit_anthropic` / `genkit_openai`
-- Call backend flows from Flutter via `defineRemoteAction()`
+- Add **unit tests** for flows and tools
 
 ## Resources
 

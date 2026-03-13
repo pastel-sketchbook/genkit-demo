@@ -6,6 +6,8 @@ import 'package:genkit/genkit.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'trip_planner_screen.dart';
+
 void main() {
   runApp(const GenkitDemoApp());
 }
@@ -29,7 +31,48 @@ class GenkitDemoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
-      home: const ChatScreen(),
+      home: const _AppShell(),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// App shell — bottom navigation between Chat and Trip Planner
+// ---------------------------------------------------------------------------
+
+class _AppShell extends StatefulWidget {
+  const _AppShell();
+
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
+  int _currentIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: const [ChatScreen(), TripPlannerScreen()],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (i) => setState(() => _currentIndex = i),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.chat_outlined),
+            selectedIcon: Icon(Icons.chat),
+            label: 'Chat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.flight_takeoff_outlined),
+            selectedIcon: Icon(Icons.flight_takeoff),
+            label: 'Trip Planner',
+          ),
+        ],
+      ),
     );
   }
 }

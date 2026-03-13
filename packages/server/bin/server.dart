@@ -1,7 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:genkit/genkit.dart';
+import 'package:genkit_demo_server/schemas/trip_schemas.dart';
 import 'package:genkit_google_genai/genkit_google_genai.dart';
 import 'package:genkit_shelf/genkit_shelf.dart';
+import 'package:schemantic/schemantic.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
@@ -96,16 +100,94 @@ void _logResponse(int status, Duration elapsed, String body) {
   print('${'─' * 60}');
 }
 
-// Backend securely proxies requests to the model
+// ---------------------------------------------------------------------------
+// Mock weather data for the fetchWeather tool.
+// ---------------------------------------------------------------------------
+
+final _random = Random();
+
+const _conditions = ['Sunny', 'Partly Cloudy', 'Cloudy', 'Rainy', 'Stormy'];
+
+WeatherInfo _mockWeather(String city) {
+  final temp = 15 + _random.nextInt(20); // 15–34 °C
+  final condition = _conditions[_random.nextInt(_conditions.length)];
+  return WeatherInfo(
+    city: city,
+    temperatureCelsius: temp,
+    condition: condition,
+    summary: '$city: $temp°C, $condition.',
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Server entry point
+// ---------------------------------------------------------------------------
+
 void main() async {
-  final geminiApi = googleAI();
-  final targetModel = geminiApi.model('gemini-3.1-flash-lite-preview');
+  final geminiPlugin = googleAI();
+
+  // Model Action for shelf (proxying raw requests from the Flutter chat).
+  final geminiModelAction = geminiPlugin.model('gemini-3.1-flash-lite-preview');
+
+  // Model reference for ai.generate() inside flows.
+  final geminiModelRef = googleAI.gemini('gemini-3.1-flash-lite-preview');
+
+  // Initialise Genkit with the Google AI plugin.
+  final ai = Genkit(plugins: [geminiPlugin]);
+
+  // -- Tool: fetchWeather ---------------------------------------------------
+  // The model can call this tool during generation to look up weather data.
+  ai.defineTool<WeatherQuery, WeatherInfo>(
+    name: 'fetchWeather',
+    description:
+        'Fetches current weather conditions for a given city. '
+        'Use this tool to check the weather at the trip destination.',
+    inputSchema: WeatherQuery.$schema,
+    outputSchema: WeatherInfo.$schema,
+    fn: (query, _) async {
+      print('  🔧 Tool called: fetchWeather(${query.city})');
+      return _mockWeather(query.city);
+    },
+  );
+
+  // -- Flow: planTrip -------------------------------------------------------
+  // A type-safe flow that builds a multi-day itinerary using the model and
+  // the fetchWeather tool.
+  final tripPlannerFlow = ai.defineFlow<TripRequest, String, void, void>(
+    name: 'planTrip',
+    inputSchema: TripRequest.$schema,
+    outputSchema: SchemanticType.string(),
+    fn: (request, _) async {
+      final response = await ai.generate(
+        model: geminiModelRef,
+        prompt:
+            'Build a detailed ${request.days}-day travel itinerary for '
+            '${request.destination}. '
+            'First, use the fetchWeather tool to check current conditions '
+            'at ${request.destination}, then incorporate the weather into '
+            'your recommendations. '
+            'Format the itinerary in Markdown with day-by-day headings.',
+        toolNames: ['fetchWeather'],
+      );
+      return response.text;
+    },
+  );
+
+  // -- Routes ---------------------------------------------------------------
   final router = Router()
+    // Existing: raw model proxy for the chat screen.
     ..post(
       '/api/gemini-model',
       shelfHandler(
-        targetModel,
-        // Insert custom authorization logic here
+        geminiModelAction,
+        contextProvider: (req) async => {'customAuth': true},
+      ),
+    )
+    // New: trip planner flow endpoint.
+    ..post(
+      '/api/planTrip',
+      shelfHandler(
+        tripPlannerFlow,
         contextProvider: (req) async => {'customAuth': true},
       ),
     );
@@ -117,4 +199,6 @@ void main() async {
 
   final server = await io.serve(handler, 'localhost', 8080);
   print('Server listening on http://localhost:${server.port}');
+  print('  POST /api/gemini-model  → raw model proxy (chat)');
+  print('  POST /api/planTrip      → trip planner flow (tool calling)');
 }
